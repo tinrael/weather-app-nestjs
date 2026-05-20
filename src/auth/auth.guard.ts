@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { jwtConstants } from './constants';
+import { Payload } from './auth.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -14,13 +14,13 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(executionContext: ExecutionContext): Promise<boolean> {
     const request = executionContext.switchToHttp().getRequest();
-    const token = this.extractTokenFromHeader(request);
-    if (!token) {
+    const accessToken = this.extractAccessTokenFromHeader(request);
+    if (!accessToken) {
       throw new UnauthorizedException();
     }
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
-        secret: jwtConstants.secret,
+      const payload: Payload = await this.jwtService.verifyAsync(accessToken, {
+        secret: process.env.JWT_ACCESS_SECRET,
       });
       request['user'] = payload;
     } catch {
@@ -29,8 +29,8 @@ export class AuthGuard implements CanActivate {
     return true;
   }
 
-  private extractTokenFromHeader(request: Request): string | undefined {
-    const [type, token] = request.headers.authorization?.split(' ') ?? [];
-    return type === 'Bearer' ? token : undefined;
+  private extractAccessTokenFromHeader(request: Request): string | undefined {
+    const [type, accessToken] = request.headers.authorization?.split(' ') ?? [];
+    return type === 'Bearer' ? accessToken : undefined;
   }
 }
